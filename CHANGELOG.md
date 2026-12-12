@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Typed URI/internal Link annotations, explicit page destinations, and nested
+  Unicode outlines with validated page indices and coordinates.
+- Font descent metrics for annotation bounds; existing font conformers retain
+  a default implementation.
 - GitHub Actions CI (Linux amd64 + arm64 full, Linux `PDFCore`-only, macOS).
 - Optional `EmbeddedFont.encodeGlyphRun` API with advances and placement offsets
   in points; existing conformers retain their legacy encoding behavior.

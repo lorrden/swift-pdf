@@ -172,3 +172,33 @@ shadings/gradients, encryption, a reusable layout layer, and more.
 MIT — see [LICENSE](LICENSE). © Triple C Labs GmbH. All original work; the
 base-14 font width tables are factual metrics transcribed from the URW base-35
 AFMs (metric-compatible with the Adobe Core-14 standard fonts).
+
+### Links and outlines
+
+Create all pages before adding navigation. Page indices are zero-based, and
+coordinates are PDF points measured from the bottom-left corner:
+
+```swift
+let target = PDFDestination(pageIndex: 1, point: Point(x: 40, y: 760))
+try document.addLink(onPage: 0,
+    in: Rectangle(x: 40, y: 700, width: 120, height: 16),
+    target: .destination(target))
+try document.addLink(onPage: 0,
+    in: Rectangle(x: 40, y: 670, width: 120, height: 16),
+    target: .uri("https://example.com/a%20b"))
+try document.setOutline([
+    PDFOutline(title: "Chapter", destination: target, children: [])
+])
+```
+
+Links are borderless annotations. URI strings must be percent-encoded ASCII
+without whitespace/control characters. Outlines preserve Unicode titles and
+expand their complete child hierarchy. Invalid page indices, coordinates,
+URIs, and empty outline titles throw `PDFNavigationError` without replacing
+valid existing navigation. Coordinates must be finite and have magnitude below
+10 billion points, within the serializer's numeric range. Font ascent and
+positive descent metrics are available for constructing text annotation bounds.
+
+These are untagged navigation objects, not a tagged-PDF accessibility model.
+The implementation uses the Link annotations, explicit XYZ destinations, and
+outline objects described in ISO 32000-1, sections 12.5.6.5, 12.3.2, and 12.3.3.

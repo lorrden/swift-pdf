@@ -46,6 +46,10 @@ public final class TrueTypeFont: EmbeddedFont {
         Double(hb.extents.ascender) * size / Double(hb.unitsPerEm)
     }
 
+    public func descent(forSize size: Double) -> Double {
+        -Double(hb.extents.descender) * size / Double(hb.unitsPerEm)
+    }
+
     /// Legacy unpositioned operand. Prefer `encodeGlyphRun` (or `show`) to
     /// preserve shaped placement and logical text for complex clusters.
     public func encode(_ text: String, size: Double) -> (operand: [UInt8], width: Double) {

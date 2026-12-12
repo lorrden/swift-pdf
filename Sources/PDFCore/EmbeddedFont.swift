@@ -61,12 +61,18 @@ public protocol EmbeddedFont: AnyObject {
     /// Ascent (distance from baseline to top) at `size` points.
     func ascent(forSize size: Double) -> Double
 
+    /// Positive descent (distance from baseline to bottom) at size points.
+    func descent(forSize size: Double) -> Double
+
     /// Subset and emit this font into `writer`, returning the `/Font`
     /// dictionary's object number. Called once per document.
     func buildFontObject(into writer: PDFWriter) -> Int
 }
 
 extension EmbeddedFont {
+    /// Legacy conformers retain a conservative default.
+    public func descent(forSize size: Double) -> Double { size * 0.25 }
+
     /// Existing font implementations need not implement positioned encoding.
     public func encodeGlyphRun(_ text: String, size: Double) -> EmbeddedGlyphRun? { nil }
 }

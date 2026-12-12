@@ -32,6 +32,26 @@ has **zero native dependencies** at all.
 - **Images** — PNG (with alpha → `/SMask`) via libpng, JPEG via DCTDecode passthrough
 - **Compression** — FlateDecode stream compression (zlib)
 
+### Positioned embedded text
+
+`DrawingContext.show` uses the embedded font's optional `encodeGlyphRun` method.
+`TrueTypeFont` supplies HarfBuzz advances and x/y placement offsets in points;
+the context places each glyph at its shaped position, so kerning and combining
+marks survive PDF emission. The run's horizontal advance agrees with `width`.
+
+The ToUnicode map retains complete source clusters for ligatures. Each run also
+carries its original source string in a UTF-16BE `/ActualText` span. This preserves
+multi-glyph clusters and distinguishes decomposed and precomposed source strings
+even when they share glyph IDs. Readers must honor ActualText for those cases.
+
+Custom `EmbeddedFont` conformers can return an `EmbeddedGlyphRun` containing
+`EmbeddedGlyph` values with operands, advances, and offsets. The default method
+returns `nil`, preserving the existing `encode` path for older conformers.
+Standard-font WinAnsi output is unchanged. Direct calls to the legacy `encode`
+method return unpositioned operands; use `show` for positioned, extractable text.
+Paragraph bidi resolution, script itemization, and font fallback remain caller
+responsibilities.
+
 ## Installation
 
 Add the package to your `Package.swift`:

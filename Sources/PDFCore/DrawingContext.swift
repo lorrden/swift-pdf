@@ -146,12 +146,16 @@ public final class DrawingContext {
     /// Draw `text` with the current font, with its baseline origin at `point`.
     /// `setFont(_:size:)` must have been called first.
     ///
-    /// In this milestone only printable ASCII is encoded; characters outside
-    /// `0x20…0x7E` are dropped (WinAnsi high range arrives with the text layer's
-    /// encoding work).
+    /// Embedded fonts can provide positioned glyphs and logical source text;
+    /// standard fonts use WinAnsi encoding.
     public func show(_ text: String, at point: Point) {
         guard let resource = state.fontResource else {
             preconditionFailure("setFont(_:size:) must be called before show(_:at:)")
+        }
+        if let embedded = state.embedded,
+           let run = embedded.encodeGlyphRun(text, size: state.fontSize) {
+            show(run, at: point, resource: resource, usesHexString: embedded.usesHexString)
+            return
         }
         emit("BT")
         emit("/\(resource) \(num(state.fontSize)) Tf")
@@ -176,6 +180,33 @@ public final class DrawingContext {
         line.append(contentsOf: Array(" Tj".utf8))
         emitRaw(line)
         emit("ET")
+    }
+
+    private func show(_ run: EmbeddedGlyphRun, at point: Point, resource: String, usesHexString: Bool) {
+        guard !run.glyphs.isEmpty else { return }
+        if let text = run.actualText {
+            // Text strings in marked-content properties use UTF-16BE with BOM.
+            let bytes: [UInt8] = [0xFE, 0xFF] + text.utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
+            let hex = String(decoding: PDFObject.hexString(bytes).serializedBytes, as: UTF8.self)
+            emit("/Span << /ActualText \(hex) >> BDC")
+        }
+        emit("BT")
+        emit("/\(resource) \(num(state.fontSize)) Tf")
+        var pen = point
+        for glyph in run.glyphs {
+            emit("1 0 0 1 \(num(pen.x + glyph.offset.x)) \(num(pen.y + glyph.offset.y)) Tm")
+            var line: [UInt8] = []
+            if usesHexString {
+                PDFObject.hexString(glyph.operand).serialize(into: &line)
+            } else {
+                PDFObject.string(String(decoding: glyph.operand, as: UTF8.self)).serialize(into: &line)
+            }
+            line.append(contentsOf: Array(" Tj".utf8))
+            emitRaw(line)
+            pen = Point(x: pen.x + glyph.advance.x, y: pen.y + glyph.advance.y)
+        }
+        emit("ET")
+        if run.actualText != nil { emit("EMC") }
     }
 
     /// Draw a single line of `text`, horizontally aligned within `rect`, with

@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 - GitHub Actions CI (Linux amd64 + arm64 full, Linux `PDFCore`-only, macOS).
+- Optional `EmbeddedFont.encodeGlyphRun` API with advances and placement offsets
+  in points; existing conformers retain their legacy encoding behavior.
+
+### Fixed
+- Embedded text now paints HarfBuzz kerning and mark positions instead of nominal
+  glyph advances. ToUnicode preserves ligature clusters; ActualText spans retain
+  the exact source for combining sequences and glyphs shared by different text.
 
 ### Changed
 - Require **Swift 6.3+** (Swift 6 language mode) and **macOS 26+**.

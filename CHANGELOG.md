@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format is based on
   text span, suppressing nested replacement strings and balancing throwing scopes.
 
 ### Fixed
+- Image resource identity now covers complete samples, encoding metadata, and
+  alpha masks, so equal-size figures sharing a byte prefix remain distinct.
 - Embedded text now paints HarfBuzz kerning and mark positions instead of nominal
   glyph advances. ToUnicode preserves ligature clusters; ActualText spans retain
   the exact source for combining sequences and glyphs shared by different text.

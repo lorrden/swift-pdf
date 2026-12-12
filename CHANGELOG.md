@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format is based on
 - GitHub Actions CI (Linux amd64 + arm64 full, Linux `PDFCore`-only, macOS).
 - Optional `EmbeddedFont.encodeGlyphRun` API with advances and placement offsets
   in points; existing conformers retain their legacy encoding behavior.
+- `DrawingContext.withActualText` groups markers and styled runs into one logical
+  text span, suppressing nested replacement strings and balancing throwing scopes.
 
 ### Fixed
 - Embedded text now paints HarfBuzz kerning and mark positions instead of nominal

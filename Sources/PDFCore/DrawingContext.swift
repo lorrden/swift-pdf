@@ -21,6 +21,7 @@ public final class DrawingContext {
     private var content: [UInt8] = []
     private var state = State()
     private var stack: [State] = []
+    private var hasActualTextScope = false
 
     init(page: PDFPage?) {
         self.page = page
@@ -126,6 +127,20 @@ public final class DrawingContext {
 
     // MARK: - Text
 
+    /// Associate several drawing calls (such as a list marker and styled text)
+    /// with one logical string. The outermost scope supplies the source text;
+    /// nested scopes and embedded-font replacement strings are suppressed.
+    /// This groups extraction text without changing fonts or glyph positions.
+    public func withActualText(_ text: String, _ body: (DrawingContext) throws -> Void) rethrows {
+        if hasActualTextScope { try body(self); return }
+        let bytes: [UInt8] = [0xFE, 0xFF] + text.utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
+        let hex = String(decoding: PDFObject.hexString(bytes).serializedBytes, as: UTF8.self)
+        emit("/Span << /ActualText \(hex) >> BDC")
+        hasActualTextScope = true
+        defer { hasActualTextScope = false; emit("EMC") }
+        try body(self)
+    }
+
     /// Select the font and size used by subsequent `show` calls. Registers the
     /// font as a page resource.
     public func setFont(_ font: StandardFont, size: Double) {
@@ -184,11 +199,9 @@ public final class DrawingContext {
 
     private func show(_ run: EmbeddedGlyphRun, at point: Point, resource: String, usesHexString: Bool) {
         guard !run.glyphs.isEmpty else { return }
-        if let text = run.actualText {
-            // Text strings in marked-content properties use UTF-16BE with BOM.
-            let bytes: [UInt8] = [0xFE, 0xFF] + text.utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
-            let hex = String(decoding: PDFObject.hexString(bytes).serializedBytes, as: UTF8.self)
-            emit("/Span << /ActualText \(hex) >> BDC")
+        if let text = run.actualText, !hasActualTextScope {
+            withActualText(text) { _ in show(run, at: point, resource: resource, usesHexString: usesHexString) }
+            return
         }
         emit("BT")
         emit("/\(resource) \(num(state.fontSize)) Tf")
@@ -206,7 +219,6 @@ public final class DrawingContext {
             pen = Point(x: pen.x + glyph.advance.x, y: pen.y + glyph.advance.y)
         }
         emit("ET")
-        if run.actualText != nil { emit("EMC") }
     }
 
     /// Draw a single line of `text`, horizontally aligned within `rect`, with

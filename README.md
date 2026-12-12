@@ -52,6 +52,14 @@ method return unpositioned operands; use `show` for positioned, extractable text
 Paragraph bidi resolution, script itemization, and font fallback remain caller
 responsibilities.
 
+Use `context.withActualText("8. styled text") { context in ... }` to group a
+marker and several styled drawing calls into one logical extraction string.
+The outermost scope replaces the inner runs' source strings without changing
+their glyph positions. ActualText-aware extractors can associate a list marker
+with its styled text. This does not create a tagged PDF structure or guarantee
+reading order in readers that use geometric heuristics; PDFKit can still group
+separate numbers into a column.
+
 ## Installation
 
 Add the package to your `Package.swift`:

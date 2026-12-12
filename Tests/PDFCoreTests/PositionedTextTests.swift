@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import Testing
+import Foundation
 @testable import PDFCore
 
 @Suite("Positioned embedded text")
@@ -43,6 +44,41 @@ struct PositionedTextTests {
             context.show("", at: .zero)
         }
         #expect(page.content.isEmpty)
+    }
+
+    @Test
+    func outerTextScopeGroupsMarkersAndStyledRunsWithoutDuplicateMappings() {
+        let font = PositionedFont(run: .init(glyphs: [.init(operand: [0, 1], advance: .init(x: 8, y: 0))], actualText: "inner"))
+        let page = PDFPage(size: .a4)
+        page.draw { context in
+            context.withActualText("8. styled") { context in
+                context.setFont(.helvetica, size: 12)
+                context.show("8.", at: .init(x: 10, y: 20))
+                context.setFont(font, size: 12)
+                context.withActualText("nested") { $0.show("styled", at: .init(x: 30, y: 20)) }
+            }
+            context.show("inner", at: .init(x: 10, y: 40))
+        }
+        let content = String(decoding: page.content, as: UTF8.self)
+        #expect(content.contains("/ActualText <FEFF0038002E0020007300740079006C00650064>"))
+        #expect(content.components(separatedBy: "/ActualText").count - 1 == 2)
+        #expect(content.components(separatedBy: "BDC\n").count - 1 == 2)
+        #expect(content.components(separatedBy: "EMC\n").count - 1 == 2)
+    }
+
+    @Test
+    func throwingTextScopeClosesAndRestoresReplacementHandling() {
+        enum Stop: Error { case requested }
+        let page = PDFPage(size: .a4)
+        page.draw { context in
+            #expect(throws: Stop.self) {
+                try context.withActualText("stopped") { _ in throw Stop.requested }
+            }
+            context.withActualText("next") { _ in }
+        }
+        let content = String(decoding: page.content, as: UTF8.self)
+        #expect(content.components(separatedBy: "BDC\n").count - 1 == 2)
+        #expect(content.components(separatedBy: "EMC\n").count - 1 == 2)
     }
 }
 

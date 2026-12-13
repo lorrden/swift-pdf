@@ -202,3 +202,30 @@ positive descent metrics are available for constructing text annotation bounds.
 These are untagged navigation objects, not a tagged-PDF accessibility model.
 The implementation uses the Link annotations, explicit XYZ destinations, and
 outline objects described in ISO 32000-1, sections 12.5.6.5, 12.3.2, and 12.3.3.
+
+### Viewer page labels
+
+After creating pages, call `setPageLabels` with strictly ordered labeling ranges
+starting at physical page zero:
+
+```swift
+try document.setPageLabels([
+    .init(pageIndex: 0, style: .lowerRoman),
+    .init(pageIndex: 2, style: .decimal, prefix: "A-", start: 8)
+])
+```
+
+This writes a `/PageLabels` number tree in the document catalog. Ranges continue
+until the next range or the end of the document. Supported styles are decimal,
+upper/lower Roman, and upper/lower letters. A nil style writes a fixed prefix-only
+label; use one range per page for arbitrary complete labels. Prefixes use UTF-16BE
+text strings, preserving Unicode and surrogate pairs. These labels affect viewer
+navigation, independently of any text drawn on the page or annotation destinations.
+
+Pages must already exist, starts must be positive, and indices must be in bounds,
+strictly increasing, and begin at zero. Invalid calls throw `PDFPageLabelError`
+without replacing valid prior labels. `setPageLabels([])` removes the tree.
+Documents that do not opt in retain the existing catalog. This implements the
+page-label dictionaries described in ISO 32000-1, section 12.4.2; the
+[W3C PDF17 technique](https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF17)
+includes a worked example.

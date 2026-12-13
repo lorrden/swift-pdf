@@ -20,6 +20,7 @@ public final class PDFDocument {
 
     var links: [Int: [PDFLinkAnnotation]] = [:]
     var outline: [PDFOutline] = []
+    var pageLabelRanges: [PDFPageLabel] = []
 
     public init(metadata: PDFMetadata = PDFMetadata()) {
         self.metadata = metadata
@@ -143,6 +144,7 @@ public final class PDFDocument {
         ]))
         var catalogPairs: [(String, PDFObject)] = [("Type", .name("Catalog")), ("Pages", .reference(pagesNode))]
         if let outline = navigation.outline { catalogPairs.append(("Outlines", .reference(outline))) }
+        if let labels = pageLabelObject(writer: writer) { catalogPairs.append(("PageLabels", .reference(labels))) }
         writer.set(catalog, .dict(catalogPairs))
 
         var infoRef: Int?
